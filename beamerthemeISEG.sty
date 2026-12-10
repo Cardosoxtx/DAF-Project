@@ -1,0 +1,128 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeISEG}[2026/12/05 ISEG Beamer Theme, pdfLaTeX, LuaLaTeX or XeLaTeX]
+
+\RequirePackage{tikz}
+\usetikzlibrary{calc,arrows.meta,positioning}
+\RequirePackage{booktabs}
+\RequirePackage{colortbl}
+
+\RequirePackage{iftex}
+\iftutex
+  \RequirePackage{fontspec}
+  \setsansfont{FiraSans}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-SemiBold,
+    ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
+  \newfontfamily\isegboldfamily{FiraSans}[Path=fonts/, Extension=.ttf, UprightFont=*-Bold]
+  \newfontfamily\isegheavyfamily{FiraSans}[Path=fonts/, Extension=.ttf, UprightFont=*-ExtraBold]
+  \newfontfamily\isegthinfamily{FiraSans}[Path=fonts/, Extension=.ttf, UprightFont=*-Light]
+  \newcommand{\isegbold}{\isegboldfamily}
+  \newcommand{\isegheavy}{\isegheavyfamily}
+  \newcommand{\isegthin}{\isegthinfamily}
+\else
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage{textcomp}
+  \IfFileExists{FiraSans.sty}{\RequirePackage[sfdefault]{FiraSans}
+    \renewcommand{\bfdefault}{sb}
+    \newcommand{\isegbold}{\fontseries{b}\selectfont}
+    \newcommand{\isegheavy}{\fontseries{eb}\selectfont}
+    \newcommand{\isegthin}{\fontseries{l}\selectfont}
+  }{\IfFileExists{tgheros.sty}{\RequirePackage{tgheros}}{\RequirePackage[scaled=0.95]{helvet}}
+    \newcommand{\isegbold}{\bfseries}
+    \newcommand{\isegheavy}{\bfseries}
+    \newcommand{\isegthin}{\mdseries}
+  }
+\fi
+\renewcommand{\familydefault}{\sfdefault}
+\usefonttheme{professionalfonts}
+
+\definecolor{isegred}{HTML}{E73133}
+\definecolor{isegdeep}{HTML}{B8201F}
+\definecolor{isegdark}{HTML}{1C1C1C}
+\definecolor{isegtext}{HTML}{333333}
+\definecolor{iseggray}{HTML}{737373}
+\definecolor{isegrule}{HTML}{CFCFCF}
+\definecolor{isegpale}{HTML}{F3F3F3}
+
+\setbeamercolor{normal text}{fg=isegtext,bg=white}
+\setbeamercolor{structure}{fg=isegdark}
+\setbeamercolor{alerted text}{fg=isegred}
+\setbeamercolor{item}{fg=isegred}
+
+\def\insertcourse{}\def\insertlecturer{}\def\insertpresenter{}
+\newcommand{\course}[1]{\def\insertcourse{#1}}
+\newcommand{\lecturer}[1]{\def\insertlecturer{#1}}
+\newcommand{\presenter}[1]{\def\insertpresenter{#1}}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=14mm, text margin right=14mm}
+\setbeamertemplate{itemize items}{\raisebox{0.3ex}{\color{isegred}\rule{0.6ex}{0.6ex}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.35ex}{\color{iseggray}\rule{0.45ex}{0.45ex}}}
+\setbeamertemplate{enumerate items}{\color{isegred}\bfseries\insertenumlabel}
+\setlength{\leftmargini}{1.2em}
+\arrayrulecolor{isegrule}
+\newcommand{\redtoprule}{\noalign{{\color{isegred}\hrule height 1.2pt}\vskip3pt}}
+
+\def\isegareanumber{}
+\newcommand{\areanumber}[1]{\gdef\isegareanumber{#1}}
+\setbeamertemplate{frametitle}{\vskip6.5mm
+  \hbox{\vtop{\hsize=\dimexpr\paperwidth-40mm\relax\raggedright\noindent
+      {\isegbold\fontsize{17}{20}\selectfont\color{isegdark}\ifx\isegareanumber\@empty\else
+         \llap{{\isegheavy\color{isegred}\isegareanumber}\hskip3mm}\fi\insertframetitle\par}\ifx\insertframesubtitle\@empty\else
+        \vskip1.4mm{\fontsize{11}{14}\selectfont\color{isegtext}\insertframesubtitle\par}\fi}}\vskip4.5mm}
+
+\newcommand{\wsq}{\hangindent=2.3mm\hangafter=1\noindent\raisebox{0.3ex}{\color{white}\rule{0.55ex}{0.55ex}}\hskip1.6mm}
+
+\newif\ifisegwhite
+\newcommand{\whitelogo}{\global\isegwhitetrue}
+\setbeamertemplate{background}{\begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,inner sep=0pt] at ($(current page.north east)+(-10mm,-6.5mm)$)
+      {\ifisegwhite\includegraphics[height=9mm]{iseg-logo-white.png}\else\includegraphics[height=9mm]{iseg-logo.png}\fi};
+  \end{tikzpicture}}
+
+\newcommand{\redpanel}[2]{\begin{tikzpicture}[remember picture,overlay]
+    \fill[isegred] ($(current page.north east)+(-#1,0)$) rectangle (current page.south east);
+    \node[anchor=north east,inner sep=0pt] at ($(current page.north east)+(-10mm,-6.5mm)$)
+      {\includegraphics[height=9mm]{iseg-logo-white.png}};
+    \node[anchor=north west,text width=\dimexpr#1-20mm\relax,align=left,inner sep=0pt,text=white,
+          execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}]
+      at ($(current page.north east)+(-#1,0)+(10mm,-14mm)$) {\raggedright #2};
+  \end{tikzpicture}}
+
+\setbeamertemplate{footline}{\hbox to\paperwidth{\hskip14mm\tiny\color{iseggray}\insertcourse\ifx\insertlecturer\@empty\else\hskip2.5mm\insertlecturer\fi
+    \hfill{\ifisegwhite\color{white}\else\color{isegred}\fi\bfseries\insertframenumber}\hskip14mm}\vskip5.5mm\global\isegwhitefalse}
+
+\setbeamertemplate{title page}{\begin{tikzpicture}[remember picture,overlay]
+    \fill[isegred] ($(current page.north east)+(-48mm,0)$) -- (current page.north east)
+       -- (current page.south east) -- ($(current page.south east)+(-48mm,0)$)
+       -- ($(current page.east)+(-78mm,0)$) -- cycle;
+    \node[anchor=center,inner sep=0pt] at ($(current page.east)+(-30mm,0mm)$)
+       {\includegraphics[height=42mm]{iseg-logo-white.png}};
+    \node[anchor=west,text width=0.38\paperwidth,align=left,inner sep=0pt,
+          execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}]
+      at ($(current page.west)+(14mm,2mm)$) {{\isegbold\fontsize{25}{29}\selectfont\spaceskip=0.26em plus 0.08em\relax\color{isegdark}\inserttitle\par}\vspace{3.5mm}
+      {\isegthin\large\color{isegred}\insertsubtitle\par}\vspace{11mm}
+      \ifx\insertpresenter\@empty\else{\small\bfseries\color{isegdark}\insertpresenter\par}\vspace{1mm}\fi
+      {\small\color{isegtext}\insertcourse\par}\vspace{0.6mm}
+      \ifx\insertlecturer\@empty\else{\small\color{isegtext}\insertlecturer\par}\vspace{0.6mm}\fi
+      {\small\color{iseggray}\insertdate\par}};
+    \node[anchor=south west,inner sep=0pt] at ($(current page.south west)+(14mm,8mm)$)
+      {\tiny\color{iseggray}ISEG Lisbon School of Economics \& Management, Universidade de Lisboa};
+  \end{tikzpicture}}
+
+\newcommand{\chapter}[3]{{\setbeamertemplate{background}{}\setbeamertemplate{footline}{}\begin{frame}[plain,noframenumbering]
+   \begin{tikzpicture}[remember picture,overlay]
+     \fill[isegred] (current page.south west) rectangle (current page.north east);
+     \node[anchor=center,inner sep=0pt,opacity=0.13] at ($(current page.east)+(-10mm,-8mm)$)
+        {\includegraphics[height=105mm]{iseg-logo-white.png}};
+     \node[anchor=south west,inner sep=0pt,text=white,opacity=0.45]
+        at ($(current page.west)+(13mm,6mm)$) {\isegheavy\fontsize{64}{64}\selectfont #1};
+     \node[anchor=north west,text width=0.6\paperwidth,align=left,inner sep=0pt,text=white]
+       at ($(current page.west)+(14mm,2mm)$) {{\isegbold\fontsize{30}{34}\selectfont\spaceskip=0.26em plus 0.08em\relax #2\par}\vspace{4mm}
+       {\isegthin\normalsize #3\par}};
+   \end{tikzpicture}
+   \end{frame}}}
+
+\newcommand{\colhead}[1]{{\small\bfseries\color{isegdark}#1}\par\vskip0.8mm
+  {\color{isegrule}\rule{\linewidth}{0.4pt}}\par\vskip1.4mm}
+\newcommand{\refnum}[1]{\leavevmode{\isegheavy\fontsize{13}{13}\selectfont\color{isegred}#1}}
+
+\mode<all>

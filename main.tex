@@ -1,0 +1,546 @@
+\documentclass[aspectratio=169,10pt,t]{beamer}
+\usetheme{ISEG}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+
+\title{Bitcoin Beta\\after the\\Spot ETFs}
+\subtitle{Did Bitcoin-linked stocks become less sensitive to Bitcoin?}
+\course{Data Analysis in Finance (DAF)}
+\lecturer{Prof. Jorge Caiado}
+\date{December 2026}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{B}[1]{>{\bfseries\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\red}[1]{\leavevmode\textcolor{isegred}{\textbf{#1}}}
+\newcommand{\gray}[1]{\textcolor{iseggray}{#1}}
+\newcommand{\hd}[1]{\normalfont\color{iseggray}#1}
+\newcommand{\g}{\ensuremath{\gamma_1}}
+\AtBeginDocument{\hyphenpenalty=10000\exhyphenpenalty=10000}
+\setlength{\tabcolsep}{4pt}
+\addtobeamertemplate{frametitle}{}{\vskip-1.5mm}
+\urlstyle{same}
+
+\newcommand{\slidefig}[4]{\includegraphics[width=#2,height=#3,keepaspectratio]{nbfig/#4.png}}
+\newcommand{\figleft}[2]{\parbox[t][49mm][c]{84mm}{\centering\slidefig{#1}{84mm}{49mm}{#2}}}
+\newcommand{\source}[1]{\begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,rotate=90,inner sep=0pt,font=\isegthin\fontsize{3.6}{4.3}\selectfont\color{iseggray!75}]
+      at ($(current page.south east)+(-0.9mm,1.0mm)$) {#1};
+  \end{tikzpicture}}
+\newcommand{\srcyahoo}{Source: \href{https://finance.yahoo.com}{Yahoo Finance} (retrieved 10 Dec 2026); own calculations.}
+\newcommand{\keyfact}[2]{{\isegbold\fontsize{12}{14}\selectfont\color{isegdark}#1\par}\vskip0.2mm{\scriptsize\color{iseggray}#2\par}\vskip1.6mm}
+
+\tikzset{
+  box/.style={fill=isegpale,inner xsep=2.2mm,inner ysep=1.3mm,font=\scriptsize,
+    text=isegdark,align=left,anchor=north west},
+  flow/.style={-{Stealth[length=1.6mm]},iseggray,line width=0.6pt}}
+
+\begin{document}
+
+{\setbeamertemplate{background}{}\setbeamertemplate{footline}{}
+\begin{frame}[plain,noframenumbering,c]
+  \titlepage
+\end{frame}}
+
+\begin{frame}{Agenda}
+  \framesubtitle{From raw prices to a tested answer, in five steps.}
+  \whitelogo
+  \redpanel{52mm}{{\footnotesize\bfseries Team\par}\vskip1.2mm
+    {\color{white!55!isegred}\rule{\linewidth}{0.4pt}}\par\vskip3mm
+    \scriptsize\renewcommand{\arraystretch}{1.55}\begin{tabular}{@{}l@{\hskip3mm}l@{}}
+      Mathis Bruno & 67457\\
+      Guilherme Matias & 67131\\
+      Tomas Encarnação & 66986\\
+      Joana Fialho & 67023\\
+      Afonso Cardoso & 66929\\
+      Marcus Bunke & 68191\\
+    \end{tabular}}
+  \vskip2mm\small\renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}p{10mm}>{\raggedright\arraybackslash}p{76mm}@{}}
+    \refnum{01} & \textbf{Question and data}\newline{\color{iseggray}Hypothesis, five stocks, weekly returns}\\
+    \refnum{02} & \textbf{Exploratory analysis}\newline{\color{iseggray}Volatility, fat tails, outliers, correlation}\\
+    \refnum{03} & \textbf{Bitcoin beta}\newline{\color{iseggray}Regression with a break at the ETF launch}\\
+    \refnum{04} & \textbf{Robustness}\newline{\color{iseggray}Diagnostics, placebo dates, sensitivity}\\
+    \refnum{05} & \textbf{Conclusion}\newline{\color{iseggray}Answer, limitations, next steps}\\
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{The question in brief}
+  \whitelogo
+  \redpanel{60mm}{{\footnotesize\bfseries Our answer\par}\vskip1.2mm
+    {\color{white!55!isegred}\rule{\linewidth}{0.4pt}}\par\vskip3mm
+    {\isegbold\fontsize{16}{19}\selectfont No general decline\par}\vskip3mm
+    {\isegbold\fontsize{10}{12}\selectfont MSTR, COIN: beta up\par}\vskip0.3mm
+    {\scriptsize +0.76 and +0.40; significant, but visible before the launch\par}\vskip2.2mm
+    {\isegbold\fontsize{10}{12}\selectfont MARA, RIOT: beta down\par}\vskip0.3mm
+    {\scriptsize $-$0.58 and $-$0.50; not significant after Holm\par}\vskip2.2mm
+    {\isegbold\fontsize{10}{12}\selectfont CLSK: no change\par}\vskip0.3mm
+    {\scriptsize +0.31; not significant\par}}
+  \begin{minipage}[t]{80mm}\raggedright
+    {\isegbold\fontsize{12}{15}\selectfont\color{isegdark}Did Bitcoin-linked stocks become less sensitive to Bitcoin after the US spot Bitcoin ETFs?\par}\vskip4mm
+    \scriptsize\renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}p{6mm}>{\raggedright\arraybackslash}p{72mm}@{}}
+      \refnum{1} & \textbf{Before 2024:} Strategy (MSTR), Coinbase (COIN) and the miners were among the easiest ways to get Bitcoin exposure in a normal brokerage account \\
+      \refnum{2} & \textbf{From 11 Jan 2024:} spot Bitcoin ETFs hold Bitcoin and trade on US exchanges \\
+      \refnum{3} & \textbf{Hypothesis:} less demand for proxies, so a lower Bitcoin beta \\
+      \refnum{4} & \textbf{Test:} weekly returns 2020–2026; Bitcoin beta before and after, controlling for the US market (SPY) \\
+    \end{tabular}
+  \end{minipage}
+\end{frame}
+
+\chapter{01}{Question and data}{Five Bitcoin-linked stocks, Bitcoin and the US market, January 2020 to October 2026}
+\areanumber{01}
+\begin{frame}{Five stocks and one event}
+  \framesubtitle{The break is the week ending 12 Jan 2024: 209 weeks before, 147 after.}
+  \begin{tikzpicture}[x=18.857mm,y=1mm]
+    \fill[isegpale] (0,0) rectangle (4.03,4.6);
+    \fill[isegred] (4.03,0) rectangle (6.83,4.6);
+    \node[font=\scriptsize\bfseries,text=isegdark] at (2.0,2.3) {Before: 209 weeks (COIN 142)};
+    \node[font=\scriptsize\bfseries,text=white] at (5.43,2.3) {After: 147 weeks};
+    \draw[isegrule,line width=0.5pt] (0,-1.2) -- (7,-1.2);
+    \foreach \y in {0,...,6} {\draw[isegrule] (\y,-1.2) -- (\y,-2.2);
+      \node[font=\tiny,text=iseggray,anchor=north] at (\y+0.5,-1.3) {\the\numexpr2020+\y\relax};}
+    \foreach \x/\lab/\anc in {1.28/{COIN listed, 14 Apr 2021}/south, 3.45/{BlackRock ETF filing, 15 Jun 2023}/south east,
+        4.03/{\textbf{Spot ETFs trade from 11 Jan 2024}}/south west, 6.83/{Sample ends 30 Oct 2026}/south east} {
+      \draw[iseggray,line width=0.5pt] (\x,4.6) -- (\x,7);
+      \node[font=\tiny,text=isegtext,anchor=\anc,inner sep=0.8pt] at (\x,7.2) {\lab};}
+    \draw[iseggray,line width=0.5pt] (4.30,0) -- (4.30,-5);
+    \node[font=\tiny,text=iseggray,anchor=north west,inner sep=0.8pt] at (4.30,-4.4) {Halving, Apr 2024};
+    \foreach \x in {2.54,3.03,3.53} \draw[iseggray,line width=0.6pt,densely dotted] (\x,0) -- (\x,-5);
+    % Placebo dates: notebook Part 6
+    \node[font=\tiny,text=iseggray,anchor=north east,inner sep=0.8pt] at (3.53,-4.4) {Placebo break dates};
+  \end{tikzpicture}\par\vskip2mm
+  \scriptsize\renewcommand{\arraystretch}{1.02}
+  \begin{tabularx}{\textwidth}{@{}B{10mm}>{\raggedright\arraybackslash}p{46mm}>{\raggedright\arraybackslash}p{38mm}L@{}}
+    \redtoprule
+    \hd{Ticker} & \hd{Company} & \hd{Link to Bitcoin} & \hd{Note} \\
+    \midrule
+    MSTR & Strategy Inc.\ (formerly MicroStrategy) & Holds Bitcoin on its balance sheet & 10-for-1 split, Aug 2024 \\
+    COIN & Coinbase Global & Crypto trading and custody fees & Listed 14 Apr 2021 \\
+    MARA & MARA Holdings & Bitcoin miner & Formerly Marathon Digital \\
+    RIOT & Riot Platforms & Bitcoin miner & Formerly Riot Blockchain \\
+    CLSK & CleanSpark & Bitcoin miner & \\
+    \midrule
+    BTC & Bitcoin in USD (BTC-USD) & Explanatory variable & Trades every day \\
+    SPY & SPDR S\&P 500 ETF Trust & Control for the US market & \\
+    \bottomrule
+  \end{tabularx}
+  \source{Sources: \href{https://finance.yahoo.com}{Yahoo Finance}; company filings, \href{https://www.sec.gov/edgar}{SEC EDGAR}.}
+\end{frame}
+
+\begin{frame}{Data preparation}
+  \framesubtitle{2,495 daily prices, 356 aligned weekly returns; nothing deleted.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{62mm}
+      \colhead{Pipeline}
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \node[box,text width=57.6mm] (a) at (0,0)
+          {\textbf{1\enspace Download once:} Yahoo Finance, adjusted close, 7 series; saved untouched (2,495 daily rows)};
+        \node[box,text width=57.6mm,below=2mm of a.south west,anchor=north west] (b)
+          {\textbf{2\enspace Friday-ending weeks:} last close of each week, no forward fill (357 weeks)};
+        \node[box,text width=57.6mm,below=2mm of b.south west,anchor=north west] (c)
+          {\textbf{3\enspace Align Bitcoin:} BTC priced on the last US trading day; 14 Fridays were US holidays};
+        \node[box,text width=57.6mm,fill=isegred,text=white,below=2mm of c.south west,anchor=north west] (d)
+          {\textbf{4\enspace Weekly simple returns in \%:} 356 weeks per series, COIN 289 (from 23 Apr 2021)};
+        \foreach \u/\v in {a/b,b/c,c/d} \draw[flow] (\u.south) -- (\v.north);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{66mm}
+      \colhead{Checks}
+      \scriptsize\renewcommand{\arraystretch}{1.18}
+      \begin{tabularx}{\linewidth}{@{}L>{\raggedleft\arraybackslash}p{17mm}@{}}
+        Duplicate dates, prices $\leq 0$ & 0 \\
+        Stock prices on weekends & 0 \\
+        Missing stock prices & 0 \\
+        MSTR split 10:1, 8 Aug 2024 & adjusted close \\
+        Daily moves $>$ 40\% (miners) & 8, kept \\
+        \midrule
+        \textbf{Bitcoin vs.\ Coinbase price (FRED)} & \textbf{$r$ = 0.997} \\
+        \gray{356 weeks; largest weekly gap 3.1 pp} & \\
+        \bottomrule
+      \end{tabularx}\par\vskip2mm
+      {\scriptsize\color{isegtext}\textbf{Limitation kept:} Bitcoin's daily price closes at midnight UTC, US stocks at 4 p.m.\ New York.\par}
+    \end{column}
+  \end{columns}
+  \source{Sources: \href{https://finance.yahoo.com}{Yahoo Finance}; \href{https://fred.stlouisfed.org/series/CBBTCUSD}{FRED (CBBTCUSD)}; \href{https://www.sec.gov/edgar}{SEC EDGAR}.}
+\end{frame}
+
+\chapter{02}{Exploratory analysis}{Volatility, distributions and co-movement before and after the launch}
+\areanumber{02}
+\begin{frame}{Weekly returns, 2020 to 2026}
+  \framesubtitle{The most extreme weeks cluster in 2020–21, mostly in the miners.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{86mm}
+      \figleft{fig_returns}{returns}
+    \end{column}
+    \begin{column}{44mm}
+      \keyfact{+153\%}{MARA, week to 8 Jan 2021: Bitcoin passed \$30,000 (+41\%)}
+      \keyfact{+111\%}{RIOT, week to 12 Feb 2021: Tesla's \$1.5bn Bitcoin purchase}
+      \keyfact{$-$24\% to +31\%}{MARA's weekly range after the launch}
+      \keyfact{$-$15\% to $-$23\%}{The five stocks in the launch week (Bitcoin $-$3.0\%); not among their largest weeks}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Volatility}
+  \framesubtitle{The post-launch market is calmer; only MSTR is as volatile as before.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{86mm}
+      \figleft{fig_volatility}{volatility}
+    \end{column}
+    \begin{column}{44mm}
+      \colhead{Std.\ dev.\ of weekly returns (\%)}
+      \scriptsize\renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{@{}B{9mm}R{8mm}R{8mm}R{12mm}@{}}
+        & \hd{Before} & \hd{After} & \hd{Ratio} \\
+        \midrule
+        MSTR & 12.32 & 12.38 & 1.00 \\
+        COIN & 13.11 & 11.00 & 0.84 \\
+        MARA & 25.23 & 11.11 & \red{0.44} \\
+        RIOT & 19.16 & 11.59 & \red{0.60} \\
+        CLSK & 17.16 & 13.96 & 0.81 \\
+        \midrule
+        BTC & 9.65 & 6.23 & \red{0.65} \\
+        SPY & 2.99 & 1.96 & \red{0.66} \\
+        \bottomrule
+      \end{tabular}\par\vskip2mm
+      {\scriptsize\color{isegtext}Read any change in beta next to this calmer market.\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Fat tails and outliers}
+  \framesubtitle{Returns are far from normal; extreme weeks sit mostly before 2024.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{86mm}
+      \figleft{fig_boxplots}{boxplots}
+    \end{column}
+    \begin{column}{44mm}
+      \keyfact{13.9}{Excess kurtosis of MARA (RIOT 6.7, SPY 5.7, BTC 4.0); normal: 0}
+      \keyfact{7 of 7}{Series where Shapiro–Wilk rejects normality ($p < 0.001$)}
+      \keyfact{11 to 17}{Weeks per stock outside the IQR limits; 3 to 7 beyond 3 std}
+      {\scriptsize\color{isegtext}\textbf{All kept:} they match Bitcoin or market events (appendix). Hence HAC errors and a balanced-window check.\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Correlation with Bitcoin}
+  \framesubtitle{Co-movement with Bitcoin rose for MSTR and COIN and fell for RIOT.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{86mm}
+      \figleft{fig_corr_change}{corr_change}
+    \end{column}
+    \begin{column}{44mm}
+      \keyfact{0.70 $\rightarrow$ 0.81}{MSTR with Bitcoin; COIN from 0.56 to 0.69}
+      \keyfact{0.67 $\rightarrow$ 0.45}{RIOT with Bitcoin, the largest fall}
+      \keyfact{0.42 $\rightarrow$ 0.27}{MSTR with SPY: the link to the market mostly weakens}
+      {\scriptsize\color{isegtext}\textbf{But:} correlation is co-movement, not beta. The change is uneven, so each stock is tested on its own.\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{A first look at the slopes}
+  \framesubtitle{Slopes on Bitcoin rise for MSTR, COIN, CLSK and fall for MARA, RIOT.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{86mm}
+      \figleft{fig_scatter}{scatter}
+    \end{column}
+    \begin{column}{44mm}
+      \colhead{Slope of stock on BTC}
+      \scriptsize\renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{@{}B{8.5mm}R{7mm}R{7mm}R{8.5mm}R{9mm}@{}}
+        & \hd{Before} & \hd{After} & \hd{Change} & \hd{Balanced} \\
+        \midrule
+        MSTR & 0.89 & 1.60 & +0.71 & +0.47 \\
+        COIN & 0.85 & 1.22 & +0.37 & +0.37 \\
+        MARA & 1.69 & 1.09 & $-$0.61 & $-$0.30 \\
+        RIOT & 1.33 & 0.84 & $-$0.49 & $-$0.26 \\
+        CLSK & 0.82 & 1.08 & +0.26 & +0.28 \\
+        \bottomrule
+      \end{tabular}\par\vskip2mm
+      {\scriptsize\color{isegtext}\textbf{Balanced:} change with 147 weeks on each side (from 19 Mar 2021). The falls of MARA and RIOT halve: part of the gap comes from 2020–21.\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Rolling correlation with Bitcoin}
+  \framesubtitle{No single clean break in January 2024: the link moves all the time.}
+  {\centering\slidefig{fig_rolling_corr}{132mm}{36mm}{rolling_corr}\par}
+  \vskip1mm\scriptsize\renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}p{5mm}L p{5mm}L p{5mm}L@{}}
+    \refnum{1} & \textbf{MSTR} stays mostly between 0.6 and 0.9 &
+    \refnum{2} & \textbf{COIN} drops to about 0.2 at the launch, then 0.8–0.9 in 2025–26 &
+    \refnum{3} & \textbf{RIOT, CLSK} fall to about 0.2 and 0.1 by late 2026 \\
+  \end{tabularx}
+  \source{\srcyahoo}
+\end{frame}
+
+\chapter{03}{Bitcoin beta}{One regression per stock, with a break at the ETF launch}
+\areanumber{03}
+\begin{frame}{Model}
+  \framesubtitle{\g{} is the change in Bitcoin beta.}
+  \whitelogo
+  \redpanel{50mm}{{\footnotesize\bfseries Inference\par}\vskip1.2mm
+    {\color{white!55!isegred}\rule{\linewidth}{0.4pt}}\par\vskip3mm
+    {\isegbold\fontsize{10}{12}\selectfont Newey–West HAC\par}\vskip0.4mm
+    % HAC: Class 8
+    {\scriptsize 4 weekly lags; valid with heteroskedastic and autocorrelated errors\par}\vskip2.6mm
+    {\isegbold\fontsize{10}{12}\selectfont Holm adjustment\par}\vskip0.4mm
+    {\scriptsize Five stocks, five tests; two-sided, 5\% level\par}\vskip2.6mm
+    {\isegbold\fontsize{10}{12}\selectfont No outliers removed\par}\vskip0.4mm
+    {\scriptsize All available weeks of each stock\par}}
+  \begin{minipage}[t]{88mm}
+    \vskip-1mm
+    {\small\begin{align*}
+      R_{i,t} = \alpha &+ \beta_1\,\mathrm{BTC}_t + \beta_2\,\mathrm{SPY}_t + \delta\,\mathrm{Post}_t\\
+       &+ \gamma_1\,(\mathrm{BTC}_t\times\mathrm{Post}_t) + \gamma_2\,(\mathrm{SPY}_t\times\mathrm{Post}_t) + \varepsilon_{i,t}
+    \end{align*}}\vskip-1mm
+    \scriptsize\renewcommand{\arraystretch}{1.28}
+    \begin{tabularx}{\linewidth}{@{}>{\bfseries\raggedright\arraybackslash}p{19mm}L@{}}
+      \redtoprule
+      $R_{i,t}$ & Weekly simple return of stock $i$ in \% \\
+      $\mathrm{Post}_t$ & 1 from the week ending 12 Jan 2024, else 0 \\
+      Bitcoin beta & $\beta_1$ before, $\beta_1+\gamma_1$ after \\
+      % Dummy interaction: Class 6
+      $\gamma_2$ & Lets the market beta change too (dummy interaction) \\
+      \midrule
+      Hypotheses & $H_0\!: \gamma_1 = 0$ vs.\ $H_1\!: \gamma_1 \neq 0$; expected $\gamma_1 < 0$ \\
+      Sample & 356 weeks per stock: 209 before, 147 after (COIN 289: 142 before) \\
+      \bottomrule
+    \end{tabularx}
+  \end{minipage}
+\end{frame}
+
+\begin{frame}{Results}
+  \framesubtitle{Beta rose for MSTR and COIN; no decline is significant.}
+  \scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}B{10mm}R{9mm}R{9mm}R{11mm}R{11mm}R{12mm}C{24mm}R{11mm}R{11mm}R{8mm}@{}}
+    \redtoprule
+    & \hd{N before} & \hd{N after} & \hd{Beta before} & \hd{Beta after} & \hd{Change \g} & \hd{95\% CI of \g} & \hd{HAC $p$} & \hd{Holm $p$} & \hd{$R^2$} \\
+    \midrule
+    MSTR & 209 & 147 & 0.80 & 1.56 & \red{+0.76} & [0.43,\ 1.10] & $<$0.001 & \red{$<$0.001} & 0.59 \\
+    COIN & 142 & 147 & 0.68 & 1.09 & \red{+0.40} & [0.13,\ 0.67] & 0.003 & \red{0.014} & 0.52 \\
+    MARA & 209 & 147 & 1.56 & 0.98 & $-$0.58 & [$-$1.11,\ $-$0.06] & 0.030 & 0.076 & 0.45 \\
+    RIOT & 209 & 147 & 1.20 & 0.69 & $-$0.50 & [$-$0.94,\ $-$0.06] & 0.025 & 0.076 & 0.46 \\
+    CLSK & 209 & 147 & 0.66 & 0.97 & +0.31 & [$-$0.12,\ 0.73] & 0.163 & 0.163 & 0.30 \\
+    \bottomrule
+  \end{tabularx}\par\vskip3mm
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \colhead{Significant increases}
+      {\scriptsize\color{isegtext}MSTR and COIN: intervals above zero, also after Holm\par}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \colhead{Declines not significant}
+      {\scriptsize\color{isegtext}MARA, RIOT: $p < 0.05$ alone, Holm $p = 0.076$\par}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \colhead{2, 4 or 8 HAC lags}
+      {\scriptsize\color{isegtext}Same \g{}; no Holm decision changes\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Bitcoin beta before and after}
+  \framesubtitle{The estimates move both ways; only the increases are significant.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{96mm}
+      \parbox[t][49mm][c]{96mm}{\centering\includegraphics[width=96mm,height=49mm,keepaspectratio]{nbfig/beta_before_after.png}}
+    \end{column}
+    \begin{column}{32mm}
+      \colhead{\g{} and Holm $p$}
+      \scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}B{9mm}R{10mm}R{11mm}@{}}
+        & \hd{\g} & \hd{Holm $p$} \\
+        \midrule
+        MSTR & \red{+0.76} & \red{$<$0.001} \\
+        COIN & \red{+0.40} & \red{0.014} \\
+        MARA & $-$0.58 & 0.076 \\
+        RIOT & $-$0.50 & 0.076 \\
+        CLSK & +0.31 & 0.163 \\
+        \bottomrule
+      \end{tabular}\par\vskip2mm
+      {\scriptsize\color{isegtext}Red: significant at 5\% after Holm.\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\chapter{04}{Robustness}{Diagnostics, placebo break dates and sensitivity tests}
+\areanumber{04}
+\begin{frame}{Diagnostics}
+  \framesubtitle{Errors are heteroskedastic and fat-tailed, so HAC errors are needed.}
+  \scriptsize\renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}B{14mm}*{5}{R{19mm}}L@{}}
+    \redtoprule
+    & \hd{Breusch–Pagan $p$} & \hd{Breusch–Godfrey(4) $p$} & \hd{Jarque–Bera $p$} & \hd{Max.\ VIF} & \hd{SE(\g) HAC / OLS} & \\
+    \midrule
+    MSTR & 0.125 & 0.922 & \red{$<$0.001} & 1.419 & 1.370 & \\
+    COIN & 0.214 & \red{0.036} & \red{$<$0.001} & 1.846 & 0.960 & \\
+    MARA & \red{$<$0.001} & 0.195 & \red{$<$0.001} & 1.419 & 1.113 & \\
+    RIOT & \red{0.001} & 0.488 & \red{$<$0.001} & 1.419 & 1.185 & \\
+    CLSK & 0.082 & 0.937 & \red{$<$0.001} & 1.419 & 1.046 & \\
+    \bottomrule
+  \end{tabularx}\par\vskip4mm
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.235\textwidth}
+      \colhead{Heteroskedasticity}
+      % Heteroskedasticity: Class 7
+      {\scriptsize\color{isegtext}MARA and RIOT\par}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      \colhead{Autocorrelation}
+      % Autocorrelation: Class 8
+      {\scriptsize\color{isegtext}Only COIN\par}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      \colhead{Normality}
+      {\scriptsize\color{isegtext}Rejected for all five\par}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      \colhead{Collinearity}
+      {\scriptsize\color{isegtext}None: VIF at most 1.85\par}
+    \end{column}
+  \end{columns}
+  \vskip3mm
+  % Main model: notebook Part 5
+  {\scriptsize\color{isegtext}Tests on the plain OLS fit of the main model. HAC widens SE(\g) by up to 37\% (MSTR). Red: $p < 0.05$.\par}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Placebo break dates}
+  \framesubtitle{MSTR and COIN show a ``break'' of the same size before the launch.}
+  {\centering\slidefig{fig_placebo}{132mm}{27mm}{placebo}\par}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{84mm}
+      \scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.0}
+      \begin{tabular}{@{}B{9mm}R{17mm}R{17mm}R{17mm}R{18mm}@{}}
+        & \hd{15 Jul 2022} & \hd{13 Jan 2023} & \hd{14 Jul 2023} & \hd{Actual} \\
+        \midrule
+        MSTR & \red{+0.73} \gray{($<$.001)} & \red{+0.49} \gray{($<$.001)} & \red{+0.39} \gray{(.018)} & +0.76 \gray{($<$.001)} \\
+        COIN & \red{+0.47} \gray{(.002)} & \red{+0.46} \gray{(.006)} & $-$0.05 \gray{(.774)} & +0.40 \gray{(.003)} \\
+        MARA & +0.25 \gray{(.506)} & +0.25 \gray{(.517)} & $-$0.12 \gray{(.730)} & $-$0.58 \gray{(.030)} \\
+        RIOT & +0.16 \gray{(.508)} & +0.15 \gray{(.530)} & $-$0.02 \gray{(.943)} & $-$0.50 \gray{(.025)} \\
+        CLSK & \red{+0.48} \gray{(.032)} & +0.37 \gray{(.125)} & +0.79 \gray{(.065)} & +0.31 \gray{(.163)} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{44mm}
+      {\scriptsize\color{isegtext}Same model on pre-launch weeks only. Cells: \g{} (raw HAC $p$).\par\vskip1.5mm
+      \textbf{The rise of MSTR and COIN began before 2024, so it cannot be attributed to the ETFs.}\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\begin{frame}{Sensitivity}
+  \framesubtitle{The launch week does not drive the results; 2020–21 does.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{82mm}
+      \parbox[t][49mm][c]{82mm}{\centering\includegraphics[width=82mm,height=49mm,keepaspectratio]{nbfig/sensitivity.png}}
+    \end{column}
+    \begin{column}{48mm}
+      \colhead{\g{} and Holm $p$}
+      \scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{@{}B{8mm}R{13mm}R{13mm}R{13mm}@{}}
+        & \hd{Main} & \hd{No launch week} & \hd{Balanced} \\
+        \midrule
+        MSTR & \red{+0.76} \gray{\tiny$<$.001} & \red{+0.74} \gray{\tiny$<$.001} & \red{+0.54} \gray{.017} \\
+        COIN & \red{+0.40} \gray{.014} & \red{+0.39} \gray{.018} & \red{+0.40} \gray{.017} \\
+        MARA & $-$0.58 \gray{.076} & $-$0.60 \gray{.057} & $-$0.24 \gray{.680} \\
+        RIOT & $-$0.50 \gray{.076} & $-$0.52 \gray{.057} & $-$0.25 \gray{.680} \\
+        CLSK & +0.31 \gray{.163} & +0.29 \gray{.182} & +0.28 \gray{.680} \\
+        \bottomrule
+      \end{tabular}\par\vskip2mm
+      {\scriptsize\color{isegtext}\textbf{Balanced:} 147 weeks on each side, from 19 Mar 2021. The declines of MARA and RIOT halve.\par}
+    \end{column}
+  \end{columns}
+  \source{\srcyahoo}
+\end{frame}
+
+\chapter{05}{Conclusion}{Answer, limitations and next steps}
+\areanumber{05}
+\begin{frame}{Answer}
+  \framesubtitle{No: the stocks did not become less sensitive to Bitcoin.}
+  \whitelogo
+  \redpanel{44mm}{{\footnotesize\bfseries Hypothesis\par}\vskip1.2mm
+    {\color{white!55!isegred}\rule{\linewidth}{0.4pt}}\par\vskip3mm
+    {\isegbold\fontsize{15}{18}\selectfont Lower beta: not supported\par}\vskip4mm
+    {\scriptsize No significant and robust decline in any stock.\par}\vskip3mm
+    {\scriptsize Associations, not causal effects of the ETFs.\par}}
+  \scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}B{9mm}>{\raggedright\arraybackslash}p{15mm}>{\raggedright\arraybackslash}p{11mm}>{\raggedright\arraybackslash}p{25mm}>{\raggedright\arraybackslash}p{24mm}@{}}
+    \redtoprule
+    & \hd{Beta} & \hd{Holm $p$} & \hd{Robustness} & \hd{Verdict} \\
+    \midrule
+    MSTR & 0.80 $\rightarrow$ 1.56 & $<$0.001 & Robust; placebo +0.73 (Jul 2022) & \red{Higher, not due to the ETFs} \\
+    COIN & 0.68 $\rightarrow$ 1.09 & 0.014 & Robust; placebo +0.47 (Jul 2022) & \red{Higher, not due to the ETFs} \\
+    MARA & 1.56 $\rightarrow$ 0.98 & 0.076 & Halves in the balanced window & No evidence of a change \\
+    RIOT & 1.20 $\rightarrow$ 0.69 & 0.076 & Halves in the balanced window & No evidence of a change \\
+    CLSK & 0.66 $\rightarrow$ 0.97 & 0.163 & Same sign in all tests & No evidence of a change \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Limitations and next steps}
+  \framesubtitle{A before–after design cannot isolate the ETFs from the rest of 2024.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \colhead{Limitations}
+      \scriptsize\renewcommand{\arraystretch}{1.45}
+      \begin{tabular}{@{}p{6mm}>{\raggedright\arraybackslash}p{62mm}@{}}
+        \refnum{1} & \textbf{No control group:} halving, US election and a calmer market fall in the same period \\
+        \refnum{2} & \textbf{Uneven periods:} the extreme weeks of 2020–21 weigh on the pre-launch beta \\
+        \refnum{3} & \textbf{Timing:} Bitcoin closes at midnight UTC, stocks at 4 p.m.\ New York \\
+        \refnum{4} & \textbf{Data:} Yahoo Finance is not an official source; COIN has 142 weeks before \\
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \colhead{Next steps}
+      \scriptsize\renewcommand{\arraystretch}{1.9}
+      \begin{tabular}{@{}p{6mm}>{\raggedright\arraybackslash}p{48mm}@{}}
+        \refnum{A} & \textbf{Rolling beta} instead of one break \\
+        \refnum{B} & \textbf{Unknown break date}, chosen by the data \\
+        \refnum{C} & \textbf{Control group} of tech stocks \\
+        \refnum{D} & \textbf{ETF inflows} instead of a dummy \\
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\areanumber{A1}
+\begin{frame}{Appendix: the largest weeks}
+  \framesubtitle{Extreme weeks are market events, not data errors; all are kept.}
+  \fontsize{6}{7}\selectfont\renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}p{13mm}B{8mm}R{10mm}R{9mm}R{8mm}@{\hskip4mm}L@{}}
+    \redtoprule
+    \hd{Week ending} & \hd{Stock} & \hd{Return} & \hd{BTC} & \hd{SPY} & \hd{What happened} \\
+    \midrule
+    13 Mar 2020 & CLSK & $-$45.6\% & $-$39.0\% & $-$9.5\% & Covid crash: Bitcoin and equities sold off together \\
+    8 May 2020 & MARA & +104.5\% & +11.0\% & +3.4\% & Bitcoin rallied toward \$10,000 ahead of the May 2020 halving \\
+    18 Dec 2020 & MARA & +96.0\% & +28.1\% & +1.2\% & Bitcoin above \$20,000 for the first time (16 Dec) \\
+    8 Jan 2021 & MARA & +152.8\% & +40.7\% & +2.0\% & Bitcoin moved through \$30,000; also a top-5 week for MSTR and RIOT \\
+    12 Feb 2021 & RIOT & +110.8\% & +24.5\% & +1.3\% & Tesla's \$1.5bn Bitcoin purchase (announced 8 Feb) \\
+    13 May 2022 & COIN & $-$34.6\% & $-$18.8\% & $-$2.3\% & Terra/Luna collapse; Coinbase missed Q1 expectations \\
+    5 Aug 2022 & COIN & +47.8\% & $-$2.2\% & +0.4\% & BlackRock partnership and a short squeeze (stock-specific) \\
+    11 Nov 2022 & MSTR & $-$36.8\% & $-$19.4\% & +5.9\% & FTX filed for bankruptcy \\
+    13 Jan 2023 & COIN & +50.3\% & +17.4\% & +2.7\% & First sustained Bitcoin rally after FTX \\
+    17 Mar 2023 & COIN & +40.3\% & +35.8\% & +1.4\% & US banking crisis (SVB) pushed money into Bitcoin \\
+    1 Mar 2024 & MSTR & +57.0\% & +23.1\% & +1.0\% & Bitcoin broke \$60,000 on 28 Feb \\
+    8 Nov 2024 & COIN & +48.0\% & +10.2\% & +4.8\% & US presidential election result \\
+    28 Nov 2025 & CLSK & +55.2\% & +6.8\% & +3.7\% & CleanSpark FY2025 results (25 Nov) \\
+    \bottomrule
+  \end{tabularx}
+  \source{Sources: \href{https://finance.yahoo.com}{Yahoo Finance}; events: own news research, e.g.\ \href{https://www.coindesk.com}{CoinDesk}.}
+\end{frame}
+
+\end{document}
